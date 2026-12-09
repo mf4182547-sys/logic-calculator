@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>محاسبه گزاره</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;700&display=swap');
+
+:root {
+    --primary: #6366f1;
+    --secondary: #8b5cf6;
+    --accent: #ec4899;
+    --bg-dark: #09090b;
+    --glass-bg: rgba(255, 255, 255, 0.03);
+    --glass-border: rgba(255, 255, 255, 0.1);
+    --text-main: #f8fafc;
+    --text-muted: #94a3b8;
+    --true-color: #10b981;
+    --false-color: #ef4444;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Vazirmatn', sans-serif; user-select: none; }
+
+body {
+    background-color: var(--bg-dark); color: var(--text-main); min-height: 100vh;
+    display: flex; justify-content: center; align-items: center;
+    overflow-x: hidden; perspective: 1500px; padding: 20px;
+}
+
+.ambient-light { position: fixed; border-radius: 50%; filter: blur(120px); z-index: 0; opacity: 0.5; animation: pulse 8s infinite alternate ease-in-out; }
+.light-1 { width: 40vw; height: 40vw; background: var(--primary); top: -10%; right: -10%; }
+.light-2 { width: 30vw; height: 30vw; background: var(--accent); bottom: -10%; left: -10%; animation-delay: -2s; }
+.light-3 { width: 25vw; height: 25vw; background: #0ea5e9; top: 40%; left: 30%; animation-delay: -4s; }
+
+@keyframes pulse { 0% { transform: scale(1) translate(0, 0); opacity: 0.3; } 100% { transform: scale(1.2) translate(30px, -30px); opacity: 0.7; } }
+
+.lang-toggle {
+    position: fixed; top: 20px; left: 20px; z-index: 1000;
+    background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: 50px; padding: 10px 22px; color: #fff;
+    font-size: 0.9rem; font-weight: 700; cursor: pointer;
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    transition: all 0.25s ease; font-family: 'Vazirmatn', monospace;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+}
+.lang-toggle:hover {
+    background: var(--primary); border-color: var(--primary);
+    box-shadow: 0 6px 20px rgba(99, 102, 241, 0.5); transform: scale(1.05);
+}
+
+.app-container {
+    position: relative; z-index: 10; width: 100%; max-width: 1300px;
+    background: var(--glass-bg); backdrop-filter: blur(24px) saturate(180%);
+    -webkit-backdrop-filter: blur(24px) saturate(180%); border: 1px solid var(--glass-border);
+    border-radius: 32px; padding: 40px;
+    box-shadow: 0 30px 60px -15px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.1), inset 0 -1px 0 rgba(0, 0, 0, 0.5);
+    transform-style: preserve-3d; transition: transform 0.6s cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.app-container:hover { transform: rotateX(2deg) rotateY(-2deg) translateZ(10px); }
+
+header { text-align: center; margin-bottom: 35px; }
+header h1 {
+    font-size: 2.2rem; font-weight: 700; background: linear-gradient(135deg, #fff, #a5b4fc);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    margin-bottom: 10px; letter-spacing: -0.5px;
+}
+header p { color: var(--text-muted); font-size: 1rem; }
+
+.input-section {
+    background: rgba(0, 0, 0, 0.4); border-radius: 20px; padding: 25px;
+    border: 1px solid rgba(255, 255, 255, 0.05); box-shadow: inset 0 4px 20px rgba(0, 0, 0, 0.5);
+    margin-bottom: 30px; transform: translateZ(20px); position: relative;
+}
+
+.input-wrapper { position: relative; margin-bottom: 20px; display: flex; align-items: center; gap: 15px; }
+.input-wrapper input {
+    flex: 1; background: transparent; border: none; border-bottom: 2px solid rgba(255, 255, 255, 0.1);
+    padding: 15px 10px; font-size: 1.5rem; color: #fff; outline: none; direction: ltr;
+    font-family: monospace; letter-spacing: 1px; transition: all 0.3s ease;
+}
+.input-wrapper input:focus { border-bottom-color: var(--primary); box-shadow: 0 10px 10px -10px var(--primary); }
+.input-wrapper input::placeholder { color: rgba(255, 255, 255, 0.2); font-family: 'Vazirmatn', sans-serif; font-size: 1rem; letter-spacing: 0; }
+
+.keypad-toggle {
+    background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 12px;
+    color: #fff; width: 55px; height: 55px; display: flex; justify-content: center; align-items: center;
+    cursor: pointer; transition: all 0.3s ease; font-size: 1.4rem; flex-shrink: 0;
+}
+.keypad-toggle:hover { background: rgba(255, 255, 255, 0.2); transform: scale(1.05); }
+.keypad-toggle.active { background: var(--primary); border-color: var(--primary); box-shadow: 0 0 15px rgba(99, 102, 241, 0.5); }
+
+.keypad {
+    display: none; grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); gap: 8px;
+    margin-bottom: 20px; padding: 15px; background: rgba(0, 0, 0, 0.5); border-radius: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.1); animation: slideDown 0.3s ease forwards; direction: ltr;
+}
+.keypad.show { display: grid; }
+@keyframes slideDown { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+
+.key-btn {
+    background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 8px; padding: 12px 0; color: #fff; font-size: 1rem; font-weight: 700;
+    cursor: pointer; transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 4px 6px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.1);
+    display: flex; justify-content: center; align-items: center;
+}
+.key-btn:hover { background: rgba(255, 255, 255, 0.15); transform: translateY(-2px); box-shadow: 0 8px 15px rgba(0,0,0,0.4); border-color: rgba(255, 255, 255, 0.3); }
+.key-btn:active { transform: translateY(1px); }
+.key-btn.action { background: linear-gradient(135deg, rgba(99, 102, 241, 0.2), rgba(139, 92, 246, 0.2)); border-color: rgba(139, 92, 246, 0.4); }
+.key-btn.var-btn { color: #a5b4fc; font-family: monospace; font-size: 1.1rem; }
+.key-btn.arrow-btn { color: #f472b6; font-family: monospace; font-size: 1.1rem; }
+.key-btn.special { color: #fbbf24; font-family: monospace; font-size: 1.1rem; }
+
+.key-btn.submit-btn {
+    width: 100%; background: linear-gradient(135deg, var(--primary), var(--secondary));
+    border: none; padding: 18px; font-size: 1.2rem; letter-spacing: 1px;
+    box-shadow: 0 10px 25px -5px rgba(99, 102, 241, 0.6); margin-top: 15px; border-radius: 12px;
+}
+.key-btn.submit-btn:hover { box-shadow: 0 15px 35px -5px rgba(99, 102, 241, 0.8); transform: translateY(-3px); }
+
+.results-section {
+    background: rgba(0, 0, 0, 0.3); border-radius: 20px; border: 1px solid rgba(255, 255, 255, 0.05);
+    overflow: hidden; box-shadow: inset 0 4px 20px rgba(0, 0, 0, 0.5);
+    transform: translateZ(10px); max-height: 600px; display: flex; flex-direction: column;
+}
+.table-scroll { overflow: auto; flex: 1; }
+
+table { width: 100%; border-collapse: collapse; direction: ltr; text-align: left; font-family: monospace; font-size: 1rem; }
+thead { position: sticky; top: 0; z-index: 10; background: rgba(15, 23, 42, 0.95); backdrop-filter: blur(10px); }
+th { padding: 14px 10px; font-weight: 700; color: var(--text-muted); border-bottom: 2px solid rgba(255, 255, 255, 0.1); white-space: nowrap; text-align: left; }
+td { padding: 12px 10px; border-bottom: 1px solid rgba(255, 255, 255, 0.05); color: #e2e8f0; transition: background 0.2s; text-align: left; }
+tbody tr:hover td { background: rgba(255, 255, 255, 0.05); }
+tbody tr { opacity: 0; animation: slideUp 0.4s ease forwards; }
+@keyframes slideUp { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+
+.val-true { color: var(--true-color); font-weight: bold; text-shadow: 0 0 10px rgba(16, 185, 129, 0.3); }
+.val-false { color: var(--false-color); font-weight: bold; text-shadow: 0 0 10px rgba(239, 68, 68, 0.3); }
+
+.error-message {
+    color: var(--false-color); text-align: center; padding: 30px; font-size: 1.1rem;
+    display: none; background: rgba(239, 68, 68, 0.1); border-radius: 10px; margin: 20px;
+}
+
+.circuit-section {
+    margin-top: 25px; padding: 20px; background: rgba(0,0,0,0.35);
+    border-radius: 20px; border: 1px solid rgba(255,255,255,0.06);
+    transform: translateZ(5px);
+}
+.circuit-title { font-size: 1rem; color: var(--text-muted); margin-bottom: 8px; text-align: center; font-weight: 700; }
+.circuit-hint { font-size: 0.85rem; color: var(--text-muted); margin-bottom: 18px; text-align: center; }
+.circuit-container {
+    display: flex; justify-content: center; align-items: flex-start;
+    overflow: auto; padding: 10px; max-height: 75vh;
+}
+.circuit-container svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
+.circuit-container::-webkit-scrollbar { height: 10px; width: 10px; }
+
+.clickable-switch { cursor: pointer; transition: filter 0.15s ease; }
+.clickable-switch:hover { filter: drop-shadow(0 0 8px rgba(99, 102, 241, 0.9)); }
+
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: rgba(0,0,0,0.2); }
+::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.3); }
+
+@media screen and (max-width: 768px) {
+    body { perspective: none; padding: 10px; }
+    .app-container { width: 100%; border-radius: 20px; padding: 20px; transform: none !important; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+    .app-container:hover { transform: none !important; }
+    header h1 { font-size: 1.6rem; } header p { font-size: 0.85rem; }
+    .input-section { padding: 15px; border-radius: 15px; }
+    .input-wrapper input { font-size: 1.2rem; padding: 10px 5px; }
+    .keypad-toggle { width: 45px; height: 45px; font-size: 1.2rem; border-radius: 10px; }
+    .keypad { grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); gap: 6px; padding: 10px; border-radius: 12px; }
+    .key-btn { padding: 10px 0; font-size: 0.85rem; border-radius: 6px; }
+    .key-btn.submit-btn { padding: 15px; font-size: 1rem; border-radius: 10px; }
+    .results-section { border-radius: 15px; max-height: 450px; }
+    th, td { padding: 10px 6px; font-size: 0.85rem; }
+    .circuit-section { padding: 12px; }
+    .lang-toggle { top: 10px; left: 10px; padding: 8px 16px; font-size: 0.8rem; }
+}
+</style>
+</head>
+<body>
+<div class="ambient-light light-1"></div>
+<div class="ambient-light light-2"></div>
+<div class="ambient-light light-3"></div>
+
+<button class="lang-toggle" id="langToggle" onclick="toggleLanguage()">EN</button>
+
+<div class="app-container">
+    <header>
+        <h1 data-i18n="header">ماشین حساب منطقی</h1>
+        <p data-i18n="subtitle">جدول و مدار الکتریکی تعاملی</p>
+    </header>
+
+    <div class="input-section">
+        <div class="input-wrapper">
+            <button class="keypad-toggle" id="kbdToggle" onclick="toggleKeyboard()" data-i18n-title="kbdTooltip">⌨️</button>
+            <input type="text" id="expressionInput" data-i18n-placeholder="placeholder" placeholder="مثال: P ^ ( Q v R )" dir="ltr" autocomplete="off" spellcheck="false" oninput="formatInput()">
+        </div>
+
+        <div class="keypad" id="virtualKeyboard">
+            <button class="key-btn action" onclick="insertChar('^')" data-i18n-title="opAnd">∧</button>
+            <button class="key-btn action" onclick="insertChar('v')" data-i18n-title="opOr">∨</button>
+            <button class="key-btn action" onclick="insertChar('~')" data-i18n-title="opNot">¬</button>
+            <button class="key-btn arrow-btn" onclick="insertChar('>')" data-i18n-title="opImplies">→</button>
+            <button class="key-btn arrow-btn" onclick="insertChar('<')" data-i18n-title="opIff">↔</button>
+            <button class="key-btn arrow-btn" onclick="insertChar('@')" data-i18n-title="opXor">⊕</button>
+            <button class="key-btn special" onclick="insertChar('|')" data-i18n-title="opNand">↑</button>
+            <button class="key-btn special" onclick="insertChar('#')" data-i18n-title="opNor">↓</button>
+            <button class="key-btn" onclick="insertChar('(')" style="direction: ltr;">(</button>
+            <button class="key-btn" onclick="insertChar(')')" style="direction: ltr;">)</button>
+
+            <button class="key-btn var-btn" onclick="insertChar('a')">a</button>
+            <button class="key-btn var-btn" onclick="insertChar('b')">b</button>
+            <button class="key-btn var-btn" onclick="insertChar('c')">c</button>
+            <button class="key-btn var-btn" onclick="insertChar('d')">d</button>
+            <button class="key-btn var-btn" onclick="insertChar('e')">e</button>
+            <button class="key-btn var-btn" onclick="insertChar('f')">f</button>
+            <button class="key-btn var-btn" onclick="insertChar('g')">g</button>
+            <button class="key-btn var-btn" onclick="insertChar('h')">h</button>
+            <button class="key-btn var-btn" onclick="insertChar('i')">i</button>
+            <button class="key-btn var-btn" onclick="insertChar('j')">j</button>
+            <button class="key-btn var-btn" onclick="insertChar('k')">k</button>
+            <button class="key-btn var-btn" onclick="insertChar('l')">l</button>
+            <button class="key-btn var-btn" onclick="insertChar('m')">m</button>
+            <button class="key-btn var-btn" onclick="insertChar('n')">n</button>
+            <button class="key-btn var-btn" onclick="insertChar('o')">o</button>
+            <button class="key-btn var-btn" onclick="insertChar('p')">p</button>
+            <button class="key-btn var-btn" onclick="insertChar('q')">q</button>
+            <button class="key-btn var-btn" onclick="insertChar('r')">r</button>
+            <button class="key-btn var-btn" onclick="insertChar('s')">s</button>
+            <button class="key-btn var-btn" onclick="insertChar('t')">t</button>
+            <button class="key-btn var-btn" onclick="insertChar('u')">u</button>
+            <button class="key-btn var-btn" onclick="insertChar('w')">w</button>
+            <button class="key-btn var-btn" onclick="insertChar('x')">x</button>
+            <button class="key-btn var-btn" onclick="insertChar('y')">y</button>
+            <button class="key-btn var-btn" onclick="insertChar('z')">z</button>
+
+            <button class="key-btn var-btn" onclick="insertChar('ا')">ا</button>
+            <button class="key-btn var-btn" onclick="insertChar('ب')">ب</button>
+            <button class="key-btn var-btn" onclick="insertChar('پ')">پ</button>
+            <button class="key-btn var-btn" onclick="insertChar('ت')">ت</button>
+            <button class="key-btn var-btn" onclick="insertChar('ث')">ث</button>
+            <button class="key-btn var-btn" onclick="insertChar('ج')">ج</button>
+            <button class="key-btn var-btn" onclick="insertChar('چ')">چ</button>
+            <button class="key-btn var-btn" onclick="insertChar('ح')">ح</button>
+            <button class="key-btn var-btn" onclick="insertChar('خ')">خ</button>
+            <button class="key-btn var-btn" onclick="insertChar('د')">د</button>
+            <button class="key-btn var-btn" onclick="insertChar('ذ')">ذ</button>
+            <button class="key-btn var-btn" onclick="insertChar('ر')">ر</button>
+            <button class="key-btn var-btn" onclick="insertChar('ز')">ز</button>
+            <button class="key-btn var-btn" onclick="insertChar('ژ')">ژ</button>
+            <button class="key-btn var-btn" onclick="insertChar('س')">س</button>
+            <button class="key-btn var-btn" onclick="insertChar('ش')">ش</button>
+            <button class="key-btn var-btn" onclick="insertChar('ص')">ص</button>
+            <button class="key-btn var-btn" onclick="insertChar('ض')">ض</button>
+            <button class="key-btn var-btn" onclick="insertChar('ط')">ط</button>
+            <button class="key-btn var-btn" onclick="insertChar('ظ')">ظ</button>
+            <button class="key-btn var-btn" onclick="insertChar('ع')">ع</button>
+            <button class="key-btn var-btn" onclick="insertChar('غ')">غ</button>
+            <button class="key-btn var-btn" onclick="insertChar('ف')">ف</button>
+            <button class="key-btn var-btn" onclick="insertChar('ق')">ق</button>
+            <button class="key-btn var-btn" onclick="insertChar('ک')">ک</button>
+            <button class="key-btn var-btn" onclick="insertChar('گ')">گ</button>
+            <button class="key-btn var-btn" onclick="insertChar('ل')">ل</button>
+            <button class="key-btn var-btn" onclick="insertChar('م')">م</button>
+            <button class="key-btn var-btn" onclick="insertChar('ن')">ن</button>
+            <button class="key-btn var-btn" onclick="insertChar('و')">و</button>
+            <button class="key-btn var-btn" onclick="insertChar('ه')">ه</button>
+            <button class="key-btn var-btn" onclick="insertChar('ی')">ی</button>
+
+            <button class="key-btn" onclick="backspace()" style="color: #f59e0b;">⌫</button>
+            <button class="key-btn" onclick="clearInput()" style="color: #ef4444;">C</button>
+        </div>
+
+        <button class="key-btn submit-btn" onclick="calculate()" data-i18n="calcBtn">محاسبه و تولید جدول</button>
+    </div>
+
+    <div class="results-section">
+        <div class="error-message" id="errorMsg"></div>
+        <div class="table-scroll" id="tableContainer" style="display: none;">
+            <table id="truthTable">
+                <thead id="tableHead"></thead>
+                <tbody id="tableBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="circuit-section" id="circuitSection" style="display: none;">
+        <div class="circuit-title" data-i18n="circuitTitle">مدار الکتریکی تعاملی</div>
+        <div class="circuit-hint" data-i18n="circuitHint">روی کلیدها کلیک کنید تا وضعیت آن‌ها تغییر کند و لامپ روشن/خاموش شود</div>
+        <div class="circuit-container" id="circuitContainer"></div>
+    </div>
+</div>
+
+<script>
+// ============================================================
+//  i18n
+// ============================================================
+const I18N = {
+    fa: {
+        header: 'ماشین حساب منطقی', subtitle: 'جدول و مدار الکتریکی تعاملی',
+        placeholder: 'مثال: P ^ ( Q v R )', calcBtn: 'محاسبه و تولید جدول',
+        circuitTitle: 'مدار الکتریکی تعاملی',
+        circuitHint: 'روی کلیدها کلیک کنید تا وضعیت آن‌ها تغییر کند و لامپ روشن/خاموش شود',
+        kbdTooltip: 'نمایش/مخفی کردن کیبورد مجازی',
+        opAnd: 'و (AND)', opOr: 'یا (OR)', opNot: 'نقیض (NOT)',
+        opImplies: 'شرطی (IMPLIES)', opIff: 'دوشرطی (IFF)', opXor: 'یا انحصاری (XOR)',
+        opNand: 'نقیض و (NAND)', opNor: 'نقیض یا (NOR)',
+        resultCol: 'نتیجه', lampLabel: 'لامپ', batteryLabel: 'باتری',
+        lampOn: 'روشن', lampOff: 'خاموش',
+        circuitClosed: '✓ مدار بسته است (جریان عبور می‌کند)',
+        circuitOpen: '✗ مدار باز است (جریانی عبور نمی‌کند)',
+        switchClosed: 'بسته', switchOpen: 'باز',
+        errEmpty: 'لطفاً یک عبارت منطقی وارد کنید.',
+        errConn: 'خطا در ارتباط با سرور: ', langBtn: 'EN'
+    },
+    en: {
+        header: 'Logic Calculator', subtitle: 'Interactive Circuit & Truth Table',
+        placeholder: 'e.g. P ^ ( Q v R )', calcBtn: 'Calculate & Generate Table',
+        circuitTitle: 'Interactive Electrical Circuit',
+        circuitHint: 'Click on switches to toggle them and watch the lamp',
+        kbdTooltip: 'Show/Hide Virtual Keyboard',
+        opAnd: 'AND', opOr: 'OR', opNot: 'NOT',
+        opImplies: 'IMPLIES', opIff: 'IFF', opXor: 'XOR',
+        opNand: 'NAND', opNor: 'NOR',
+        resultCol: 'Result', lampLabel: 'Lamp', batteryLabel: 'Battery',
+        lampOn: 'ON', lampOff: 'OFF',
+        circuitClosed: '✓ Circuit is closed (current flows)',
+        circuitOpen: '✗ Circuit is open (no current)',
+        switchClosed: 'Closed', switchOpen: 'Open',
+        errEmpty: 'Please enter a logic expression.',
+        errConn: 'Server connection error: ', langBtn: 'FA'
+    }
+};
+
+let currentLang = 'fa';
+function t(key) { return (I18N[currentLang] && I18N[currentLang][key]) || key; }
+
+function setLanguage(lang) {
+    currentLang = lang;
+    document.documentElement.lang = lang;
+    document.documentElement.dir = (lang === 'fa') ? 'rtl' : 'ltr';
+    document.title = (lang === 'fa') ? 'محاسبه گزاره' : 'Proposition Calculator';
+
+    document.querySelectorAll('[data-i18n]').forEach(function(el) {
+        var key = el.getAttribute('data-i18n');
+        var val = t(key);
+        if (val) el.textContent = val;
+    });
+    document.querySelectorAll('[data-i18n-title]').forEach(function(el) {
+        var key = el.getAttribute('data-i18n-title');
+        var val = t(key);
+        if (val) el.setAttribute('title', val);
+    });
+    document.querySelectorAll('[data-i18n-placeholder]').forEach(function(el) {
+        var key = el.getAttribute('data-i18n-placeholder');
+        var val = t(key);
+        if (val) el.setAttribute('placeholder', val);
+    });
+    document.getElementById('langToggle').textContent = t('langBtn');
+
+    if (currentAst) rerenderCircuit();
+    if (lastTableData) renderTable(lastTableData, true);
+}
+
+function toggleLanguage() {
+    setLanguage(currentLang === 'fa' ? 'en' : 'fa');
+}
+
+// ============================================================
+//  Input helpers (با حفظ مکان‌نما هنگام ویرایش)
+// ============================================================
+function formatInput() {
+    const input = document.getElementById('expressionInput');
+    const start = input.selectionStart;
+    const end = input.selectionEnd;
+    const text = input.value;
+
+    // 1. تعداد کاراکترهای غیرفاصله قبل از مکان‌نما را بشمار
+    const beforeCursorRaw = text.substring(0, start).replace(/\s+/g, '');
+    const rawLength = text.replace(/\s+/g, '').length;
+
+    // 2. متن را با فاصله بازسازی کن
+    const raw = text.replace(/\s+/g, '');
+    const formatted = raw.split('').join(' ');
+
+    // 3. موقعیت جدید مکان‌نما را در متن فرمت‌شده پیدا کن
+    let newCursorPos = 0;
+    let nonSpaceCount = 0;
+    for (let i = 0; i < formatted.length; i++) {
+        if (formatted[i] !== ' ') {
+            if (nonSpaceCount === beforeCursorRaw.length) {
+                newCursorPos = i;
+                break;
+            }
+            nonSpaceCount++;
+        }
+    }
+    // اگر مکان‌نما در انتهای متن بود
+    if (beforeCursorRaw.length >= rawLength) {
+        newCursorPos = formatted.length;
+    }
+
+    input.value = formatted;
+    input.selectionStart = input.selectionEnd = newCursorPos;
+    input.focus();
+}
+
+const inputField = document.getElementById('expressionInput');
+const tableHead = document.getElementById('tableHead');
+const tableBody = document.getElementById('tableBody');
+const errorMsg = document.getElementById('errorMsg');
+const tableContainer = document.getElementById('tableContainer');
+const virtualKeyboard = document.getElementById('virtualKeyboard');
+const circuitSection = document.getElementById('circuitSection');
+const circuitContainer = document.getElementById('circuitContainer');
+
+function insertChar(c) {
+    const s = inputField.selectionStart, e = inputField.selectionEnd, v = inputField.value;
+    inputField.value = v.substring(0, s) + c + v.substring(e);
+    inputField.focus();
+    // مکان‌نما را یک کاراکتر جلو ببر
+    inputField.selectionStart = inputField.selectionEnd = s + 1;
+    formatInput();
+}
+
+function backspace() {
+    const s = inputField.selectionStart, e = inputField.selectionEnd, v = inputField.value;
+    if (s === e && s > 0) {
+        inputField.value = v.substring(0, s - 1) + v.substring(e);
+        inputField.selectionStart = inputField.selectionEnd = s - 1;
+    } else {
+        inputField.value = v.substring(0, s) + v.substring(e);
+        inputField.selectionStart = inputField.selectionEnd = s;
+    }
+    inputField.focus();
+    formatInput();
+}
+
+function clearInput() {
+    inputField.value = ''; tableHead.innerHTML = ''; tableBody.innerHTML = '';
+    errorMsg.style.display = 'none'; tableContainer.style.display = 'none';
+    circuitSection.style.display = 'none'; inputField.focus();
+    currentAst = null; lastTableData = null;
+}
+
+function toggleKeyboard() {
+    virtualKeyboard.classList.toggle('show');
+    document.getElementById('kbdToggle').classList.toggle('active');
+}
+
+function showError(msg) {
+    errorMsg.textContent = msg; errorMsg.style.display = 'block';
+    tableContainer.style.display = 'none'; circuitSection.style.display = 'none';
+}
+
+// ============================================================
+//  Normalize every supported operator to an equivalent AND/OR/NOT tree.
+//  The resulting tree is in negation-normal form, so the relay-style circuit
+//  renderer receives only variables, negated variables, AND, and OR.
+// ============================================================
+function normalize(node, negate) {
+    if (!node) return node;
+    negate = !!negate;
+
+    if (node.type === 'not') {
+        return normalize(node.child, !negate);
+    }
+    if (node.type === 'variable') {
+        return negate ? { type: 'not', child: { type: 'variable', name: node.name } } : node;
+    }
+
+    const L = node.left;
+    const R = node.right;
+    let expanded;
+    switch (node.op) {
+        case '^':
+        case 'v':
+            expanded = node;
+            break;
+        case '>':
+            // A -> B  ==  not A OR B
+            expanded = { type: 'binary', op: 'v',
+                left: { type: 'not', child: L }, right: R };
+            break;
+        case '<':
+            // A <-> B  ==  (A AND B) OR (not A AND not B)
+            expanded = { type: 'binary', op: 'v',
+                left: { type: 'binary', op: '^', left: L, right: R },
+                right: { type: 'binary', op: '^',
+                    left: { type: 'not', child: L }, right: { type: 'not', child: R } } };
+            break;
+        case '@':
+            // XOR == (A AND not B) OR (not A AND B)
+            expanded = { type: 'binary', op: 'v',
+                left: { type: 'binary', op: '^', left: L, right: { type: 'not', child: R } },
+                right: { type: 'binary', op: '^', left: { type: 'not', child: L }, right: R } };
+            break;
+        case '|':
+            // NAND == not (A AND B) == not A OR not B
+            expanded = { type: 'binary', op: 'v',
+                left: { type: 'not', child: L }, right: { type: 'not', child: R } };
+            break;
+        case '#':
+            // NOR == not (A OR B) == not A AND not B
+            expanded = { type: 'binary', op: '^',
+                left: { type: 'not', child: L }, right: { type: 'not', child: R } };
+            break;
+        default:
+            return null;
+    }
+
+    // Re-enter after expanding a derived operator; the remaining tree uses
+    // only AND/OR/NOT, and De Morgan's law pushes negations to variables.
+    if (expanded !== node) return normalize(expanded, negate);
+
+    const outputOp = negate ? (node.op === '^' ? 'v' : '^') : node.op;
+    return {
+        type: 'binary', op: outputOp,
+        left: normalize(L, negate), right: normalize(R, negate)
+    };
+}
+
+// ============================================================
+//  Circuit block builders
+// ============================================================
+function buildSwitchBlock(varName, isClosed, isNC) {
+    const w = 100;
+    const labelY = 18;
+    const bodyMidY = 65;
+    const statusY = 108;
+    const h = 120;
+
+    const stateColor = isClosed ? '#10b981' : '#f59e0b';
+    const wireColor = isClosed ? '#10b981' : '#64748b';
+    const ncColor = isNC ? '#ef4444' : stateColor;
+    const labelText = isNC ? '¬' + varName : varName;
+
+    let svg = '<g class="clickable-switch" data-var="' + varName + '">';
+    svg += '<text x="50" y="' + labelY + '" fill="#a5b4fc" font-size="15" font-weight="bold" font-family="monospace" text-anchor="middle">' + labelText + '</text>';
+    svg += '<line x1="0" y1="' + bodyMidY + '" x2="22" y2="' + bodyMidY + '" stroke="' + wireColor + '" stroke-width="3"/>';
+    svg += '<circle cx="22" cy="' + bodyMidY + '" r="4" fill="' + ncColor + '"/>';
+    if (isClosed) {
+        svg += '<line x1="22" y1="' + bodyMidY + '" x2="78" y2="' + bodyMidY + '" stroke="' + ncColor + '" stroke-width="4" stroke-linecap="round"/>';
+    } else {
+        svg += '<line x1="22" y1="' + bodyMidY + '" x2="78" y2="' + (bodyMidY - 25) + '" stroke="' + ncColor + '" stroke-width="4" stroke-linecap="round"/>';
+    }
+    svg += '<circle cx="78" cy="' + bodyMidY + '" r="4" fill="' + ncColor + '"/>';
+    svg += '<line x1="78" y1="' + bodyMidY + '" x2="100" y2="' + bodyMidY + '" stroke="' + wireColor + '" stroke-width="3"/>';
+
+    const st = isClosed ? t('switchClosed') : t('switchOpen');
+    const stColor = isClosed ? '#10b981' : '#ef4444';
+    const ncBadge = isNC ? ' (NC)' : '';
+    svg += '<text x="50" y="' + statusY + '" fill="' + stColor + '" font-size="10" text-anchor="middle">' + st + ncBadge + '</text>';
+    svg += '</g>';
+
+    return { svg: svg, width: w, height: h, inY: bodyMidY, outY: bodyMidY, conducts: isClosed };
+}
+
+function buildSeriesBlock(left, right) {
+    const gap = 25;
+    const h = Math.max(left.height, right.height);
+    const midY = h / 2;
+    const leftOff = midY - left.inY;
+    const rightOff = midY - right.inY;
+
+    let svg = '<g transform="translate(0, ' + leftOff + ')">' + left.svg + '</g>';
+    svg += '<line x1="' + left.width + '" y1="' + midY + '" x2="' + (left.width + gap) + '" y2="' + midY + '" stroke="#64748b" stroke-width="3"/>';
+    svg += '<g transform="translate(' + (left.width + gap) + ', ' + rightOff + ')">' + right.svg + '</g>';
+
+    return {
+        svg: svg, width: left.width + gap + right.width, height: h,
+        inY: midY, outY: midY,
+        conducts: left.conducts && right.conducts
+    };
+}
+
+function buildParallelBlock(left, right) {
+    const gapY = 35;
+    const railW = 40;
+    const innerW = Math.max(left.width, right.width);
+    const w = railW + innerW + railW;
+    const h = left.height + gapY + right.height;
+    const centerY = h / 2;
+
+    const topInY = left.inY;
+    const botInY = left.height + gapY + right.inY;
+    const topOutY = left.outY;
+    const botOutY = left.height + gapY + right.outY;
+
+    let svg = '<line x1="0" y1="' + centerY + '" x2="' + railW + '" y2="' + centerY + '" stroke="#64748b" stroke-width="3"/>';
+    svg += '<line x1="' + railW + '" y1="' + topInY + '" x2="' + railW + '" y2="' + botInY + '" stroke="#64748b" stroke-width="3"/>';
+    svg += '<g transform="translate(' + railW + ', 0)">' + left.svg + '</g>';
+    svg += '<g transform="translate(' + railW + ', ' + (left.height + gapY) + ')">' + right.svg + '</g>';
+
+    const outRailX = railW + innerW;
+    svg += '<line x1="' + (railW + left.width) + '" y1="' + topOutY + '" x2="' + outRailX + '" y2="' + topOutY + '" stroke="#64748b" stroke-width="3"/>';
+    svg += '<line x1="' + (railW + right.width) + '" y1="' + botOutY + '" x2="' + outRailX + '" y2="' + botOutY + '" stroke="#64748b" stroke-width="3"/>';
+    svg += '<line x1="' + outRailX + '" y1="' + topOutY + '" x2="' + outRailX + '" y2="' + botOutY + '" stroke="#64748b" stroke-width="3"/>';
+    svg += '<line x1="' + outRailX + '" y1="' + centerY + '" x2="' + w + '" y2="' + centerY + '" stroke="#64748b" stroke-width="3"/>';
+
+    return {
+        svg: svg, width: w, height: h,
+        inY: centerY, outY: centerY,
+        conducts: left.conducts || right.conducts
+    };
+}
+
+function buildCircuitSVG(node, state) {
+    if (!node) return { svg: '', width: 0, height: 0, inY: 0, outY: 0, conducts: false };
+    if (node.type === 'variable') {
+        return buildSwitchBlock(node.name, state[node.name] || false, false);
+    }
+    if (node.type === 'not') {
+        const c = node.child;
+        if (c.type === 'variable') {
+            return buildSwitchBlock(c.name, !(state[c.name] || false), true);
+        }
+        return buildCircuitSVG(c, state);
+    }
+    if (node.type === 'binary') {
+        const L = buildCircuitSVG(node.left, state);
+        const R = buildCircuitSVG(node.right, state);
+        if (node.op === '^') return buildSeriesBlock(L, R);
+        if (node.op === 'v') return buildParallelBlock(L, R);
+    }
+    return { svg: '', width: 0, height: 0, inY: 0, outY: 0, conducts: false };
+}
+
+// ============================================================
+//  Full circuit with battery + lamp
+// ============================================================
+function renderFullCircuit(ast, variables, state) {
+    if (!ast) return '';
+    const normalized = normalize(ast);
+    const block = buildCircuitSVG(normalized, state);
+    if (block.width === 0) return '';
+
+    const padX = 60;
+    const padTop = 55;
+    const padBottom = 55;
+    const batteryW = 90;
+    const gapBattery = 55;
+    const gapLamp = 80;
+    const lampR = 28;
+
+    // Virtual coordinate system: topRail is at y=0
+    const circuitTopVirtual = -block.inY;
+    const circuitBottomVirtual = circuitTopVirtual + block.height;
+    const bottomRailVirtual = Math.max(circuitBottomVirtual + 70, 180);
+
+    const minYVirtual = Math.min(circuitTopVirtual, 0);
+    const offsetY = padTop - minYVirtual;
+
+    const topRailY = offsetY;
+    const circuitX = padX + batteryW + gapBattery;
+    const circuitY = circuitTopVirtual + offsetY;
+    const circuitBottom = circuitBottomVirtual + offsetY;
+    const bottomRailY = bottomRailVirtual + offsetY;
+
+    const totalHeight = bottomRailY + padBottom;
+    const lampCX = circuitX + block.width + gapLamp + lampR;
+    const totalWidth = lampCX + lampR + padX + 10;
+
+    const batteryCX = padX + batteryW / 2;
+    const batteryCY = (topRailY + bottomRailY) / 2;
+
+    const on = block.conducts;
+    const wireColor = on ? '#10b981' : '#475569';
+
+    let svg = '<svg viewBox="0 0 ' + totalWidth + ' ' + totalHeight + '" xmlns="http://www.w3.org/2000/svg" style="font-family:monospace; direction:ltr; background: rgba(0,0,0,0.25); border-radius: 15px;">';
+    svg += '<defs><filter id="lampGlow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>';
+
+    // Status
+    svg += '<text x="' + (totalWidth/2) + '" y="25" fill="' + (on ? '#10b981' : '#94a3b8') + '" font-size="12" text-anchor="middle">' + (on ? t('circuitClosed') : t('circuitOpen')) + '</text>';
+
+    // Top rail
+    svg += '<line x1="' + batteryCX + '" y1="' + topRailY + '" x2="' + circuitX + '" y2="' + topRailY + '" stroke="' + wireColor + '" stroke-width="3"/>';
+    // Bottom rail
+    svg += '<line x1="' + batteryCX + '" y1="' + bottomRailY + '" x2="' + lampCX + '" y2="' + bottomRailY + '" stroke="' + wireColor + '" stroke-width="3"/>';
+
+    // Circuit block
+    svg += '<g transform="translate(' + circuitX + ', ' + circuitY + ')">' + block.svg + '</g>';
+
+    // Wire to lamp
+    svg += '<line x1="' + (circuitX + block.width) + '" y1="' + topRailY + '" x2="' + (lampCX - lampR) + '" y2="' + topRailY + '" stroke="' + wireColor + '" stroke-width="3"/>';
+
+    // Lamp
+    const lampColor = on ? '#fbbf24' : '#475569';
+    if (on) {
+        svg += '<circle cx="' + lampCX + '" cy="' + topRailY + '" r="' + (lampR + 15) + '" fill="#fbbf24" opacity="0.15" filter="url(#lampGlow)"/>';
+        svg += '<circle cx="' + lampCX + '" cy="' + topRailY + '" r="' + lampR + '" fill="rgba(251,191,36,0.35)" stroke="' + lampColor + '" stroke-width="3"/>';
+    } else {
+        svg += '<circle cx="' + lampCX + '" cy="' + topRailY + '" r="' + lampR + '" fill="rgba(0,0,0,0.3)" stroke="' + lampColor + '" stroke-width="3"/>';
+    }
+    svg += '<line x1="' + (lampCX - 15) + '" y1="' + topRailY + '" x2="' + (lampCX + 15) + '" y2="' + topRailY + '" stroke="' + lampColor + '" stroke-width="2"/>';
+    svg += '<line x1="' + lampCX + '" y1="' + (topRailY - 15) + '" x2="' + lampCX + '" y2="' + (topRailY + 15) + '" stroke="' + lampColor + '" stroke-width="2"/>';
+    svg += '<text x="' + lampCX + '" y="' + (topRailY + lampR + 22) + '" fill="' + lampColor + '" font-size="13" font-weight="bold" text-anchor="middle">' + (on ? t('lampOn') : t('lampOff')) + '</text>';
+    svg += '<text x="' + lampCX + '" y="' + (topRailY - lampR - 10) + '" fill="#94a3b8" font-size="11" text-anchor="middle">' + t('lampLabel') + '</text>';
+
+    // Lamp to bottom rail
+    svg += '<line x1="' + lampCX + '" y1="' + (topRailY + lampR) + '" x2="' + lampCX + '" y2="' + bottomRailY + '" stroke="' + wireColor + '" stroke-width="3"/>';
+
+    // Battery
+    const b1 = batteryCY - 8;
+    const b2 = batteryCY + 8;
+    svg += '<line x1="' + (batteryCX - 28) + '" y1="' + b1 + '" x2="' + (batteryCX + 28) + '" y2="' + b1 + '" stroke="#10b981" stroke-width="4"/>';
+    svg += '<line x1="' + (batteryCX - 15) + '" y1="' + b2 + '" x2="' + (batteryCX + 15) + '" y2="' + b2 + '" stroke="#ef4444" stroke-width="5"/>';
+    svg += '<line x1="' + batteryCX + '" y1="' + b1 + '" x2="' + batteryCX + '" y2="' + topRailY + '" stroke="' + wireColor + '" stroke-width="3"/>';
+    svg += '<line x1="' + batteryCX + '" y1="' + b2 + '" x2="' + batteryCX + '" y2="' + bottomRailY + '" stroke="' + wireColor + '" stroke-width="3"/>';
+    svg += '<text x="' + (batteryCX + 40) + '" y="' + (b1 - 4) + '" fill="#10b981" font-size="16" font-weight="bold">+</text>';
+    svg += '<text x="' + (batteryCX + 40) + '" y="' + (b2 + 16) + '" fill="#ef4444" font-size="16" font-weight="bold">−</text>';
+    svg += '<text x="' + batteryCX + '" y="' + (batteryCY + 48) + '" fill="#94a3b8" font-size="11" text-anchor="middle">' + t('batteryLabel') + '</text>';
+
+    svg += '</svg>';
+    return svg;
+}
+
+// ============================================================
+//  State & interactions
+// ============================================================
+let currentState = {};
+let currentAst = null;
+let currentVariables = [];
+let lastTableData = null;
+
+function rerenderCircuit() {
+    if (!currentAst) return;
+    circuitContainer.innerHTML = renderFullCircuit(currentAst, currentVariables, currentState);
+}
+
+circuitContainer.addEventListener('click', function(e) {
+    const sw = e.target.closest('.clickable-switch');
+    if (!sw) return;
+    const v = sw.getAttribute('data-var');
+    if (!v) return;
+    currentState[v] = !currentState[v];
+    rerenderCircuit();
+});
+
+// ============================================================
+//  Calculate & render table
+// ============================================================
+async function calculate() {
+    formatInput();
+    const expression = inputField.value.trim();
+    if (!expression) { showError(t('errEmpty')); return; }
+
+    tableHead.innerHTML = ''; tableBody.innerHTML = '';
+    errorMsg.style.display = 'none'; tableContainer.style.display = 'none';
+    circuitSection.style.display = 'none';
+
+    try {
+        const resp = await fetch('/api/evaluate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ expression: expression })
+        });
+        const data = await resp.json();
+        if (!resp.ok || data.status === 'error') {
+            showError(data.message || ('Request failed (' + resp.status + ').'));
+            return;
+        }
+
+        tableContainer.style.display = 'block';
+        renderTable(data);
+
+        if (data.circuit_data && data.circuit_data.type) {
+            currentAst = data.circuit_data;
+            currentVariables = data.variables;
+            currentState = {};
+            data.variables.forEach(function(v) { currentState[v] = false; });
+            rerenderCircuit();
+            circuitSection.style.display = 'block';
+        }
+    } catch (err) {
+        showError(t('errConn') + err.message);
+    }
+}
+
+function renderTable(data, skipStore) {
+    if (!skipStore) lastTableData = data;
+
+    const headerRow = document.createElement('tr');
+    data.variables.forEach(function(v) {
+        const th = document.createElement('th');
+        th.textContent = v;
+        headerRow.appendChild(th);
+    });
+    data.sub_expressions.forEach(function(expr) {
+        const th = document.createElement('th');
+        th.textContent = expr;
+        headerRow.appendChild(th);
+    });
+    const resultHeader = document.createElement('th');
+    resultHeader.textContent = t('resultCol');
+    resultHeader.style.color = '#a5b4fc';
+    resultHeader.style.background = 'rgba(99, 102, 241, 0.1)';
+    headerRow.appendChild(resultHeader);
+    tableHead.replaceChildren(headerRow);
+
+    const fragment = document.createDocumentFragment();
+    data.table_data.forEach(function(row, index) {
+        const tr = document.createElement('tr');
+        tr.style.animationDelay = (index * 0.03) + 's';
+        data.variables.forEach(function(v) {
+            const td = document.createElement('td');
+            const value = !!row.context[v];
+            td.className = value ? 'val-true' : 'val-false';
+            td.textContent = value ? 'T' : 'F';
+            tr.appendChild(td);
+        });
+        row.sub_results.forEach(function(res) {
+            const td = document.createElement('td');
+            td.className = res ? 'val-true' : 'val-false';
+            td.textContent = res ? 'T' : 'F';
+            tr.appendChild(td);
+        });
+        const resultCell = document.createElement('td');
+        const result = !!row.context.result;
+        resultCell.className = result ? 'val-true' : 'val-false';
+        resultCell.style.background = 'rgba(99, 102, 241, 0.05)';
+        resultCell.textContent = result ? 'T' : 'F';
+        tr.appendChild(resultCell);
+        fragment.appendChild(tr);
+    });
+    tableBody.replaceChildren(fragment);
+}
+
+inputField.addEventListener('keypress', function(e) { if (e.key === 'Enter') calculate(); });
+
+setLanguage('fa');
+</script>
+</body>
+</html>

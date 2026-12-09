@@ -1,0 +1,7 @@
+services:
+  - type: web
+    name: logic-calculator
+    runtime: python
+    buildCommand: pip install .[server]
+    startCommand: gunicorn logic_calculator.web:application --bind 0.0.0.0:$PORT --workers 2
+    healthCheckPath: /api/health

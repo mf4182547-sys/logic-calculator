@@ -1,0 +1,14 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite the archived release once a DOI is assigned."
+title: "Logic Calculator: A Bilingual Propositional-Logic Calculator"
+version: 0.1.0
+repository-code: "https://github.com/mf4182547-sys/logic-calculator"
+license: MIT
+authors:
+  - family-names: Forouzandeh
+    given-names: Mahyar
+    affiliation: "Shahid Soltani 4 High School"
+abstract: >-
+  A bilingual Persian/English application that parses propositional-logic
+  expressions, generates truth tables with intermediate sub-expression
+  columns, and presents an equivalent relay-style circuit visualization.
